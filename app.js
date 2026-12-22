@@ -6,12 +6,12 @@ const el = (tag, at = {}, ...filhos) => {
   e.append(...filhos.filter(f => f != null)); return e;
 };
 const reais = v => (Math.abs(v) < .005 ? 0 : v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const curto0 = v => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+const curto0 = v => 'R$\u00a0' + Math.round(v).toLocaleString('pt-BR');
 const curto = v => v >= 1000 ? (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : v.toLocaleString('pt-BR');
 const dataBR = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', o);
 const nomeMes = m => { const s = dataBR(m + '-01', { month: 'long' }); return s[0].toUpperCase() + s.slice(1) + ' de ' + m.slice(0, 4); };
 const somaMes = (m, n) => { const [a, b] = m.split('-').map(Number), d = new Date(Date.UTC(a, b - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-let agI = 0, pessoa = '', E = null, mes = null, editandoLimite = false, dia = '';
+let agI = 0, pessoa = '', E = null, mes = null, dia = '';
 
 // Sessão: guardada só neste aparelho e renovada sozinha.
 let sessao = JSON.parse(localStorage.getItem('sessao') || 'null'), renovando = null;
@@ -86,7 +86,7 @@ const lugarDe = t => (t.desc.split('|').pop().trim() || t.desc).replace(/\s+\d{1
 const fonte = t => t.cat === 'Cartão do pai' ? t.cat : (t.cartao ? 'Cartão ' : 'Conta ') + t.banco;
 
 // ---------- filtros ----------
-let aba = 'resumo', per = 1, grupo = '', tipos = new Set(), todosTipos = false, mostra = 40;
+let aba = 'inicio', per = 1, grupo = '', pote = '', tipos = new Set(), todosTipos = false, mostra = 40;
 const gente = () => [...new Set(E.contas.map(c => c.membro))];
 const ehAtual = () => mes === E.hoje.slice(0, 7);
 // O período escolhido e o anterior do mesmo tamanho; no mês em andamento, compara até o mesmo dia.
@@ -98,59 +98,110 @@ const primeiroDia = () => E.lancamentos.at(-1)?.data || E.hoje;
 const temAntes = j => primeiroDia().slice(0, 7) < j.deA.slice(0, 7) || primeiroDia() <= j.deA.slice(0, 8) + '05';
 const entre = (l, a, b) => l.filter(t => t.data >= a && t.data <= b);
 const base = () => { const q = limpa($('#busca').value.trim()), b = $('#fBanco').value; return E.lancamentos.filter(t => meu(t) && t.data <= E.hoje && (!b || fonte(t) === b) && (!q || limpa(t.desc + ' ' + t.quem).includes(q))); };
-const passa = t => (!grupo || grupoDe(t) === grupo) && (!tipos.size || tipos.has(tipoDe(t)));
+const passa = t => (!pote || t.pote === pote) && (!grupo || grupoDe(t) === grupo) && (!tipos.size || tipos.has(tipoDe(t)));
 const juntar = (l, f) => { const m = new Map(); for (const t of l) { const k = f(t), id = limpa(k), x = m.get(id) || { nome: k, v: 0, n: 0 }; x.v += t.valor; if (t.valor > 0) x.n++; m.set(id, x); } return [...m.values()].filter(x => x.v > .005).sort((a, b) => b.v - a.v); };
 const eLista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
 const aperta = (b, sim) => { b.setAttribute('aria-pressed', !!sim); return b; };
 const quemGasta = () => pessoa ? pessoa + ' gastou' : gente().length > 1 ? 'Vocês gastaram' : 'Você gastou';
 const nomePer = () => per === 1 ? 'em ' + nomeMes(mes).toLowerCase() : `nos últimos ${per} meses${ehAtual() ? '' : ', até ' + nomeMes(mes).toLowerCase()}`;
 const compara = (agora, antes, n) => { const d = agora - antes, q = n > 1 ? `nos ${n} meses anteriores` : ehAtual() ? 'no mês passado até o mesmo dia' : 'no mês anterior'; return Math.abs(d) < 1 ? `Igual ao que foi ${q}` : `${reais(Math.abs(d))} a ${d > 0 ? 'mais' : 'menos'} do que ${q}`; };
-function irGastos(g = '', ts = []) { grupo = g; tipos = new Set(ts); per = 1; $('#busca').value = ''; $('#fBanco').value = ''; $('#fVer').value = 'despesa'; mostra = 40; trocar('gastos'); }
+function irGastos(g = '', ts = []) { grupo = g; pote = ''; tipos = new Set(ts); per = 1; $('#busca').value = ''; $('#fBanco').value = ''; $('#fVer').value = 'despesa'; mostra = 40; trocar('gastos'); }
 function trocar(a) { aba = a; desenhar(); scrollTo(0, 0); }
 
 function desenhar() {
   document.querySelectorAll('[data-aba]').forEach(b => aperta(b, b.dataset.aba === aba));
-  for (const a of ['resumo', 'gastos', 'contas']) $('#p-' + a).hidden = a !== aba;
-  const g = gente(); $('#tempo').hidden = aba === 'contas'; $('#pessoas').hidden = g.length < 2 || aba === 'contas';
+  for (const a of ['inicio', 'gastos', 'contas']) $('#p-' + a).hidden = a !== aba;
+  const g = gente(); $('#tempo').hidden = aba !== 'gastos'; $('#pessoas').hidden = g.length < 2 || aba !== 'gastos'; if (aba !== 'gastos') pessoa = '';
   $('#pessoas').replaceChildren(...['', ...g].map(p => aperta(el('button', { onclick: () => { pessoa = p; desenhar(); } }, p || 'Nós dois'), pessoa === p)));
   $('#mes').textContent = nomeMes(mes); $('#ant').disabled = mes <= primeiroDia().slice(0, 7); $('#prox').disabled = ehAtual();
   opcoes();
-  if (aba === 'resumo') resumo(); else if (aba === 'gastos') gastos(); else { agenda(); assinaturas(); parcelas(); }
+  if (aba === 'inicio') inicio(); else if (aba === 'gastos') gastos(); else { agenda(); assinaturas(); parcelas(); meses(); cartoes(); }
 }
 function opcoes() {
   const s = $('#fBanco'), v = s.value, ops = [...new Set(E.lancamentos.filter(meu).map(fonte))].sort();
   s.replaceChildren(el('option', { value: '' }, 'Todos os cartões e contas'), ...ops.map(o => el('option', { value: o }, o))); if (ops.includes(v)) s.value = v;
 }
 
-// ---------- resumo ----------
-function resumo() {
-  const j = janela(1), M = E.lancamentos.filter(meu), L = entre(M, j.de, j.ate), A = entre(M, j.deA, j.ateA), entrou = somar(L, 'receita'), gastou = somar(L, 'despesa'), tem = temAntes(j);
-  const card = (cls, r, v, ...sub) => el('div', { className: cls }, el('p', { className: 'rot' }, r), el('p', { className: 'num' }, v), ...sub), sub = t => el('p', { className: 'sub' }, t);
-  const saldo = E.contas.filter(c => meu(c) && c.type === 'BANK').reduce((s, c) => s + c.balance, 0), sobra = entrou - gastou;
-  $('#resumo').replaceChildren(card('tem', 'Você tem agora nas contas', reais(saldo), sub(`Gasto de hoje: ${reais(somar(M.filter(t => t.data === E.hoje), 'despesa'))}`)),
-    card('', 'Entrou', reais(entrou)), card('', 'Gastou', reais(gastou), tem ? sub(compara(gastou, somar(A, 'despesa'), 1)) : null),
-    card(sobra < 0 ? 'neg' : '', sobra < 0 ? 'Gastou mais do que entrou' : 'Sobrou', reais(Math.abs(sobra))), limite(gastou));
-  const D = L.filter(t => t.tipo === 'despesa'), G = juntar(D, grupoDe), total = G.reduce((s, x) => s + x.v, 0);
-  rosca(G, total);
-  $('#grupos').replaceChildren(...(G.length ? G.map(x => {
-    const partes = juntar(D.filter(t => grupoDe(t) === x.nome), tipoDe).slice(0, 3).map(p => `${p.nome} ${curto0(p.v)}`), q = el('i', { className: 'q' }); q.style.background = corDe(x.nome);
-    return el('button', { className: 'gru', onclick: () => irGastos(x.nome) }, q, el('span', { className: 'gn' }, el('b', {}, x.nome), el('small', {}, partes.join(' · '))), el('span', { className: 'gv' }, el('b', {}, reais(x.v)), el('small', {}, Math.round(x.v / total * 100) + '%')));
-  }) : [el('p', { className: 'vazio' }, 'Nenhum gasto neste mês.')]));
-  destaques(D, A.filter(t => t.tipo === 'despesa'), tem);
-  meses(); cartoes();
+// ---------- início: conselhos e potes ----------
+const juntos = () => gente().length > 1, agoraMes = () => E.hoje.slice(0, 7), arred = v => Math.max(10, Math.round(v / 10) * 10);
+// Últimos 3 meses completos. O normal é a média deles.
+function poteInfo(p) {
+  const L = E.lancamentos.filter(t => t.pote === p.id && t.data <= E.hoje), no = m => L.filter(t => t.data.startsWith(m)), soma = l => l.reduce((s, t) => s + t.valor, 0);
+  const inicio = primeiroDia().slice(8) > '05' ? somaMes(primeiroDia().slice(0, 7), 1) : primeiroDia().slice(0, 7);
+  const antes = [-3, -2, -1].map(n => somaMes(agoraMes(), n)).filter(m => m >= inicio), hist = antes.map(m => ({ m, v: Math.max(0, soma(no(m))) })), atual = no(agoraMes()), gasto = soma(atual);
+  const compras = L.filter(t => t.valor > 0 && t.data >= somaMes(agoraMes(), -3)), normal = hist.length ? hist.reduce((s, h) => s + h.v, 0) / hist.length : 0;
+  return { ...p, gasto, n: atual.filter(t => t.valor > 0).length, normal, hist: [...hist, { m: agoraMes(), v: Math.max(0, gasto), agora: true }], porCompra: compras.length ? compras.reduce((s, t) => s + t.valor, 0) / compras.length : 0, sugere: normal > 30 ? arred(normal * .9) : gasto > 30 ? arred(gasto) : 0 };
 }
-function destaques(D, A, tem) {
-  const ls = [], soma = l => l.reduce((s, t) => s + t.valor, 0), linha = (tit, txt, ir) => ls.push(el('button', { className: 'des', onclick: ir }, el('b', {}, tit), el('span', {}, txt)));
-  const apps = ['iFood', '99Food', 'Rappi', 'Zé Delivery'], del = D.filter(t => apps.includes(tipoDe(t))), usados = juntar(del, tipoDe);
-  if (usados.length) linha(`${reais(soma(del))} em aplicativo de comida`, usados.map(x => `${x.nome} ${reais(x.v)} (${x.n}x)`).join(', ') + (tem ? '. ' + compara(soma(del), soma(A.filter(t => apps.includes(tipoDe(t)))), 1) : '') + '.', () => irGastos('', usados.map(x => x.nome)));
-  if (tem) {
-    const an = new Map(juntar(A, grupoDe).map(x => [x.nome, x.v])), v = juntar(D, grupoDe).map(x => ({ ...x, d: x.v - (an.get(x.nome) || 0) })).sort((a, b) => b.d - a.d)[0];
-    if (v && v.d > 20) linha(`${v.nome} foi o que mais subiu`, `${reais(v.v)}, ${reais(v.d)} a mais do que ${ehAtual() ? 'no mês passado até o mesmo dia' : 'no mês anterior'}.`, () => irGastos(v.nome));
+function conselhos(P) {
+  const dia = Number(E.hoje.slice(8)), dias = new Date(Number(E.hoje.slice(0, 4)), Number(E.hoje.slice(5, 7)), 0).getDate(), V = juntos() ? 'Vocês' : 'Você', ram = juntos() ? 'gastaram' : 'gastou', C = [];
+  for (const p of P) {
+    const acima = p.gasto - p.normal, ritmo = p.gasto / dia * dias;
+    if (p.limite && p.gasto > p.limite) C.push({ p, tom: 'ruim', peso: 1e6 + p.gasto - p.limite, tit: `O pote de ${p.nome} acabou`, txt: `${V} ${ram} ${reais(p.gasto)}, e o limite era ${reais(p.limite)}. O melhor é segurar até o dia 1º.` });
+    else if (p.limite && p.gasto >= p.limite * .8) C.push({ p, tom: 'olho', peso: 5e5 + p.gasto, tit: `${p.nome}: pote quase no fim`, txt: `Ainda dá para gastar ${reais(p.limite - p.gasto)} até o fim do mês.` });
+    else if (!p.limite && p.normal > 30 && acima > Math.max(30, p.normal * .1)) C.push({ p, tom: 'ruim', peso: acima, tit: `${V} ${juntos() ? 'estão' : 'está'} gastando muito com ${p.nome.toLowerCase()}`, txt: `Já foram ${reais(p.gasto)} em ${p.n} ${p.n === 1 ? 'compra' : 'compras'}. O normal de um mês inteiro é ${curto0(p.normal)}, então são ${curto0(acima)} a mais.` });
+    else if (!p.limite && p.normal > 30 && dia >= 7 && ritmo > p.normal * 1.25) C.push({ p, tom: 'olho', peso: (ritmo - p.normal) / 2, tit: `${p.nome} está indo rápido`, txt: `Já foram ${reais(p.gasto)}. Nesse ritmo, o mês fecha em ${curto0(ritmo)}, e o normal é ${curto0(p.normal)}.` });
   }
-  const rep = juntar(D, lugarDe).sort((a, b) => b.n - a.n)[0];
-  if (rep && rep.n > 2) linha(`${rep.n} compras em ${rep.nome}`, `Foi o lugar mais repetido. Somou ${reais(rep.v)}.`, () => { irGastos(); $('#busca').value = rep.nome; desenhar(); });
-  $('#cxDes').hidden = !ls.length; $('#destaques').replaceChildren(...ls);
+  return C.sort((a, b) => b.peso - a.peso);
 }
+const verCompras = p => { grupo = ''; tipos.clear(); pote = p.id; per = 1; mes = agoraMes(); $('#busca').value = $('#fBanco').value = ''; $('#fVer').value = 'despesa'; mostra = 40; $('#cada').open = true; trocar('gastos'); };
+const poteBarras = (p, lim = 0) => {
+  const max = Math.max(...p.hist.map(h => h.v), lim, 1), c = el('div', { className: 'pbar' }, ...p.hist.map(h => { const i = el('i'); i.style.height = Math.max(3, h.v / max * 100) + '%'; return el('div', { className: h.agora ? 'on' : '' }, el('b', {}, curto0(h.v)), el('span', { className: 'cano' }, i), el('small', {}, h.agora ? 'agora' : dataBR(h.m + '-01', { month: 'short' }).replace('.', ''))); }));
+  return c;
+};
+let serie = 0;
+function desenhoPote(p) {
+  const s = sv('svg', { viewBox: '0 0 100 118', 'aria-hidden': 'true', class: 'vidro' }), corpo = 'M20 20H80Q90 26 90 40V96Q90 112 74 112H26Q10 112 10 96V40Q10 26 20 20Z', id = 'pt' + ++serie, resta = p.limite ? Math.max(0, Math.min(1, 1 - p.gasto / p.limite)) : 0;
+  if (p.limite) {
+    const topo = 112 - resta * 82, c = sv('clipPath', { id }); c.append(sv('path', { d: corpo })); s.append(c, sv('path', { d: corpo, class: 'fundo' }));
+    if (resta > 0) { const g = sv('g', { 'clip-path': `url(#${id})` }); g.append(sv('path', { class: 'agua', d: `M0 ${topo}Q25 ${topo - 5} 50 ${topo}T100 ${topo}V118H0Z` })); s.append(g); }
+    s.append(sv('path', { d: corpo, class: 'borda' }), sv('path', { d: 'M21 44V88', class: 'brilho' }));
+  } else s.append(sv('path', { d: corpo, class: 'borda vazia' }), sv('path', { d: 'M50 54V82M36 68H64', class: 'cruz' }));
+  s.append(sv('rect', { x: 20, y: 6, width: 60, height: 12, rx: 5, class: 'tampa' })); return s;
+}
+function cartaoPote(p) {
+  const f = p.limite ? p.gasto / p.limite : 0, cls = !p.limite ? 'sem' : f > 1 ? 'ruim' : f >= .8 ? 'olho' : 'bom';
+  return el('button', { className: 'pote ' + cls, onclick: () => abrirPote(p) }, desenhoPote(p), el('b', {}, p.nome),
+    ...(p.limite ? [el('strong', {}, f > 1 ? `Passou ${curto0(p.gasto - p.limite)}` : `Ainda pode ${curto0(p.limite - p.gasto)}`), el('small', {}, `Gastou ${curto0(p.gasto)} de ${curto0(p.limite)}`)]
+      : [el('strong', {}, 'Colocar limite'), el('small', {}, `Já gastou ${curto0(p.gasto)}`)]));
+}
+function inicio() {
+  const P = E.potes.map(poteInfo), C = conselhos(P), com = P.filter(p => p.limite), H = C[0], botao = (t, f, cls = '') => el('button', { className: cls, onclick: f }, t);
+  if (H) $('#conselho').replaceChildren(el('div', { className: 'fala ' + H.tom }, el('div', {}, el('h2', {}, H.tit), el('p', {}, H.txt), el('div', { className: 'bts' }, botao(H.p.limite ? 'Mudar o limite' : 'Colocar um limite', () => abrirPote(H.p), 'pri'), botao('Ver as compras', () => verCompras(H.p)))), poteBarras(H.p)));
+  else { const b = P.filter(p => p.normal > 30).sort((a, z) => (a.gasto - a.normal) - (z.gasto - z.normal))[0];
+    $('#conselho').replaceChildren(el('div', { className: 'fala bom' }, el('div', {}, el('h2', {}, 'Os gastos do dia a dia estão sob controle'), el('p', {}, b ? `O melhor até agora é ${b.nome.toLowerCase()}: ${reais(b.gasto)}, e o normal de um mês é ${curto0(b.normal)}.` : 'Quando algo passar do normal, eu aviso aqui.')))); }
+  const usa = P.filter(p => p.limite || p.gasto > 0 || p.normal > 0).sort((a, b) => !!b.limite - !!a.limite || (a.limite ? b.gasto / b.limite - a.gasto / a.limite : b.gasto - a.gasto));
+  $('#txtPotes').textContent = com.length ? 'Cada pote esvazia conforme o dinheiro é gasto. No dia 1º, todos enchem de novo.' : 'Escolha quanto pode gastar em cada coisa. O pote esvazia conforme o dinheiro é gasto, e o celular avisa antes de acabar.';
+  $('#montar').textContent = com.length ? 'Ajustar os potes' : 'Montar meus potes'; $('#montar').className = com.length ? '' : 'pri'; $('#montar').onclick = () => abrirTodos(P);
+  $('#potes').replaceChildren(...usa.map(cartaoPote));
+  $('#cxMais').hidden = C.length < 2;
+  $('#mais3').replaceChildren(...C.slice(1, 4).map(c => el('div', { className: 'linhaC ' + c.tom }, el('div', {}, el('b', {}, c.tit), el('p', {}, c.txt)), botao(c.p.limite ? 'Ver o pote' : 'Colocar limite', () => abrirPote(c.p)))));
+  const saldo = E.contas.filter(c => c.type === 'BANK').reduce((s, c) => s + c.balance, 0), I = E.previsao[0]?.itens || [], falta = t => I.filter(i => i.tipo === t && i.estado !== 'ok').reduce((s, i) => s + Math.max(0, i.valor - i.feito), 0);
+  const c = (r, v, cls) => el('div', { className: cls || '' }, el('span', {}, r), el('b', {}, reais(v)));
+  $('#mesmo').replaceChildren(c('Tem nas contas agora', saldo), c('Ainda deve entrar', falta('renda')), c('Ainda falta pagar', falta('conta')));
+}
+// Um pote
+function abrirPote(p) {
+  const d = $('#pt'), val = el('output', { className: 'num' }), efeito = el('p', { className: 'efeito' }), max = Math.max(200, arred(Math.max(p.normal, p.gasto, p.limite) * 1.5)), r = el('input', { type: 'range', min: 10, max, step: 10 }); r.value = p.limite || p.sugere || 100; r.setAttribute('aria-label', 'Limite por mês');
+  const mexe = () => { const v = Number(r.value), dif = p.normal - v; val.textContent = curto0(v) + ' por mês';
+    efeito.textContent = [p.normal > 30 ? Math.abs(dif) < 10 ? 'É o que já costuma gastar.' : dif > 0 ? `Guarda ${curto0(dif)} por mês em relação ao normal.` : `É ${curto0(-dif)} acima do normal.` : '', p.porCompra > 0 ? `Dá para umas ${Math.max(1, Math.floor(v / p.porCompra))} compras de ${curto0(p.porCompra)}.` : '', p.gasto > v ? `Neste mês já passou ${curto0(p.gasto - v)}, então vale de verdade a partir do dia 1º.` : ''].filter(Boolean).join(' '); };
+  r.oninput = mexe; mexe();
+  const err = el('p', { className: 'erro', role: 'alert' }), salvar = async (v, b) => { b.disabled = true; try { mostrar(await api('potes', { potes: { [p.id]: v } })); d.close(); avisar(v ? `Pote de ${p.nome} em ${curto0(v)} por mês.` : `Limite de ${p.nome} retirado.`); } catch (e) { err.textContent = e.conhecido ? e.message : 'Sem internet. Tente de novo.'; b.disabled = false; } };
+  d.replaceChildren(el('h2', {}, p.nome), el('p', { className: 'sub' }, p.normal > 30 ? `O normal é gastar ${curto0(p.normal)} por mês.` : 'Ainda não há meses suficientes para saber o normal.'), poteBarras(p), el('p', { className: 'rot' }, 'Quanto pode gastar?'), val, r, efeito, err,
+    el('div', { className: 'fim' }, el('button', { onclick: () => d.close() }, 'Voltar'), p.limite ? el('button', { onclick: e => salvar(0, e.currentTarget) }, 'Tirar limite') : null, el('button', { className: 'pri', onclick: e => salvar(Number(r.value), e.currentTarget) }, 'Salvar limite')),
+    el('button', { className: 'link', onclick: () => { d.close(); verCompras(p); } }, `Ver as ${p.n} compras deste mês`));
+  d.showModal();
+}
+// Todos de uma vez, já com uma sugestão
+function abrirTodos(P) {
+  const d = $('#pt'), L = P.filter(p => p.limite || p.sugere), v = new Map(L.map(p => [p.id, p.limite || (E.potes.some(x => x.limite) ? 0 : p.sugere)])), soma = el('p', { className: 'efeito' }), err = el('p', { className: 'erro', role: 'alert' });
+  const conta = () => { const on = L.filter(p => v.get(p.id)), dif = on.reduce((s, p) => s + p.normal - v.get(p.id), 0); soma.textContent = !on.length ? 'Nenhum pote com limite.' : `${on.length} ${on.length === 1 ? 'pote' : 'potes'}, ${curto0(on.reduce((s, p) => s + v.get(p.id), 0))} por mês.` + (dif > 9 ? ` São ${curto0(dif)} a menos do que o normal.` : ''); };
+  const linha = p => { const o = el('output'), passo = p.sugere >= 300 ? 50 : 10, poe = n => { v.set(p.id, Math.max(0, n)); o.textContent = v.get(p.id) ? curto0(v.get(p.id)) : 'Sem limite'; conta(); }, bt = (t, s, f) => { const b = el('button', { onclick: f }, t); b.setAttribute('aria-label', `${s} ${p.nome}`); return b; }; poe(v.get(p.id));
+    return el('div', { className: 'passo' }, el('div', {}, el('b', {}, p.nome), el('small', {}, p.normal > 30 ? `Normal: ${curto0(p.normal)}` : `Este mês: ${curto0(p.gasto)}`)), el('div', { className: 'mm' }, bt('−', 'Diminuir', () => poe(Math.ceil(v.get(p.id) / passo) * passo - passo)), o, bt('+', 'Aumentar', () => poe(v.get(p.id) ? Math.floor(v.get(p.id) / passo) * passo + passo : p.sugere || passo)))); };
+  d.replaceChildren(el('h2', {}, 'Quanto pode gastar em cada coisa?'), el('p', { className: 'sub' }, 'Já deixei uma sugestão um pouco abaixo do normal. Mude o que quiser.' + (Number(E.hoje.slice(8)) > 14 ? ' Como o mês já está adiantado, alguns potes começam vazios e enchem no dia 1º.' : '')), ...L.map(linha), soma, err,
+    el('div', { className: 'fim' }, el('button', { onclick: () => d.close() }, 'Voltar'), el('button', { className: 'pri', onclick: async e => { const b = e.currentTarget; b.disabled = true; try { mostrar(await api('potes', { potes: Object.fromEntries(v) })); d.close(); scrollTo(0, 0); avisar('Potes salvos.'); } catch (x) { err.textContent = x.conhecido ? x.message : 'Sem internet. Tente de novo.'; b.disabled = false; } } }, 'Salvar potes')));
+  conta(); d.showModal();
+}
+
 function cartoes() {
   $('#contas').replaceChildren(...[...Map.groupBy(E.contas.filter(meu), c => c.banco)].map(([b, cs]) => el('div', { className: 'conta' }, el('b', {}, b), ...cs.flatMap(c => {
     const l = (a, v, cls = '') => el('div', { className: 'par ' + cls }, el('span', {}, a), el('span', {}, v));
@@ -174,7 +225,7 @@ function rosca(G, total) {
   s.append(sv('circle', { cx: 110, cy: 110, r: R, class: 'aro' }));
   for (const [nome, cor] of GRUPOS) {
     const x = G.find(g => g.nome === nome); if (!x) continue; const f = x.v / total, comp = Math.max(1.5, f * C - (G.length > 1 ? 3 : 0));
-    s.append(clicavel(sv('circle', { cx: 110, cy: 110, r: R, class: 'fatia', stroke: cor, 'stroke-dasharray': `${comp} ${C}`, transform: `rotate(${ang * 360 - 90} 110 110)` }), `${nome}\n${reais(x.v)} (${Math.round(f * 100)}%)`, () => irGastos(nome))); ang += f;
+    s.append(clicavel(sv('circle', { cx: 110, cy: 110, r: R, class: 'fatia', stroke: cor, 'stroke-dasharray': `${comp} ${C}`, transform: `rotate(${ang * 360 - 90} 110 110)` }), `${nome}\n${reais(x.v)} (${Math.round(f * 100)}%)`, () => { grupo = nome; gastos(); })); ang += f;
   }
   s.append(sv('text', { x: 110, y: 104, 'text-anchor': 'middle' }, 'Total gasto'), sv('text', { x: 110, y: 130, 'text-anchor': 'middle', class: 'tot' }, reais(total)));
   $('#rosca').replaceChildren(s);
@@ -198,7 +249,7 @@ function grafico(onde, D, series, tipo, marcado, ir) {
 const doze = f => Array.from({ length: 12 }, (_, i) => somaMes(E.hoje.slice(0, 7), i - 11)).map(m => ({ m, ...f(m) }));
 function meses() {
   const P = Map.groupBy(E.lancamentos.filter(t => meu(t) && t.data <= E.hoje), t => t.data.slice(0, 7)), D = doze(m => { const l = P.get(m) || []; return { e: somar(l, 'receita'), g: Math.max(0, somar(l, 'despesa')) }; });
-  grafico($('#grafMeses'), D, [{ k: 'e', nome: 'Entrou' }, { k: 'g', nome: 'Gastou' }], 'linha', m => m === mes, m => { mes = m; desenhar(); });
+  grafico($('#grafMeses'), D, [{ k: 'e', nome: 'Entrou' }, { k: 'g', nome: 'Gastou' }], 'linha', m => m === mes, m => { mes = m; irGastos(); });
   $('#tabMeses').replaceChildren(tabela(['Mês', 'Entrou', 'Gastou', 'Diferença'], D.toReversed().map(d => [mesCurto(d.m), reais(d.e), reais(d.g), reais(d.e - d.g)])));
 }
 
@@ -207,26 +258,26 @@ function gastos() {
   const j = janela(per), B = base().filter(t => t.tipo === 'despesa'), noPer = entre(B, j.de, j.ate), refaz = () => { mostra = 40; gastos(); };
   $('#periodos').replaceChildren(...[[1, 'Só este mês'], [3, '3 meses'], [6, '6 meses'], [12, '12 meses']].map(([n, t]) => aperta(el('button', { onclick: () => { per = n; refaz(); } }, t), per === n)));
   const chip = (nome, v, on, f, cor) => { const q = cor && el('i', { className: 'q' }); if (q) q.style.background = cor; return aperta(el('button', { onclick: f }, q || null, el('span', {}, nome), el('b', {}, curto0(v))), on); };
-  const G = juntar(noPer, grupoDe); if (grupo && !G.some(x => x.nome === grupo)) G.push({ nome: grupo, v: 0 });
-  $('#fGrupos').replaceChildren(aperta(el('button', { onclick: () => { grupo = ''; tipos.clear(); refaz(); } }, 'Tudo'), !grupo), ...G.map(x => chip(x.nome, x.v, grupo === x.nome, () => { grupo = grupo === x.nome ? '' : x.nome; tipos.clear(); refaz(); }, corDe(x.nome))));
-  const T = juntar(noPer.filter(t => !grupo || grupoDe(t) === grupo), tipoDe); for (const n of tipos) if (!T.some(x => x.nome === n)) T.push({ nome: n, v: 0 });
+  const T = juntar(noPer.filter(t => (!pote || t.pote === pote) && (!grupo || grupoDe(t) === grupo)), tipoDe); for (const n of tipos) if (!T.some(x => x.nome === n)) T.push({ nome: n, v: 0 });
   const V = todosTipos || T.length <= 9 ? T : T.filter((x, i) => i < 7 || tipos.has(x.nome) || ['iFood', '99Food'].includes(x.nome));
   $('#fTipos').replaceChildren(...V.map(x => chip(x.nome, x.v, tipos.has(x.nome), () => { tipos.has(x.nome) ? tipos.delete(x.nome) : tipos.add(x.nome); refaz(); })),
     ...(T.length > V.length || todosTipos && T.length > 9 ? [el('button', { className: 'link', onclick: () => { todosTipos = !todosTipos; gastos(); } }, todosTipos ? 'Ver menos' : `Ver mais ${T.length - V.length}`)] : []));
-  $('#limpar').hidden = !(grupo || tipos.size || $('#busca').value || $('#fBanco').value || per > 1);
+  $('#limpar').hidden = !(pote || grupo || tipos.size || $('#busca').value || $('#fBanco').value || per > 1);
 
-  const X = noPer.filter(passa), total = X.reduce((s, t) => s + t.valor, 0), n = X.filter(t => t.valor > 0).length, oque = tipos.size ? eLista([...tipos]) : grupo || '';
+  const X = noPer.filter(passa), total = X.reduce((s, t) => s + t.valor, 0), n = X.filter(t => t.valor > 0).length, oque = tipos.size ? eLista([...tipos]) : grupo || E.potes.find(p => p.id === pote)?.nome || '';
+  const solto = !oque && !$('#busca').value.trim(), GG = solto ? juntar(X, grupoDe) : []; $('#cxRosca').hidden = !solto; $('#cxParte').hidden = solto; $('#titTipos').textContent = grupo || pote ? `O que tem em ${oque}` : 'Some o que quiser';
+  if (solto) { rosca(GG, total); $('#grupos').replaceChildren(...GG.map(x => { const q = el('i', { className: 'q' }); q.style.background = corDe(x.nome); return el('button', { className: 'gru', onclick: () => { grupo = x.nome; refaz(); scrollTo(0, 0); } }, q, el('b', {}, x.nome), el('b', {}, curto0(x.v))); })); }
   const antes = entre(B, j.deA, j.ateA).filter(passa).reduce((s, t) => s + t.valor, 0), todo = entre(E.lancamentos.filter(t => meu(t) && t.tipo === 'despesa'), j.de, j.ate).reduce((s, t) => s + t.valor, 0);
   const b = $('#fBanco').value, q = $('#busca').value.trim(), dado = (r, v) => el('div', {}, el('span', {}, r), el('b', {}, v));
   $('#resultado').replaceChildren(el('p', { className: 'rot' }, `${quemGasta()}${oque ? ' com ' + oque : ''} ${nomePer()}${b ? ', ' + b : ''}${q ? `, buscando “${q}”` : ''}`), el('p', { className: 'num' }, reais(total)),
     temAntes(j) && (total || antes) ? el('p', { className: 'sub' }, compara(total, antes, per) + '.') : null,
-    el('div', { className: 'dados' }, dado('Compras', String(n)), dado('Média por compra', reais(n ? total / n : 0)), per > 1 ? dado('Média por mês', reais(total / per)) : null, total !== todo && todo > 0 ? dado('Do total gasto', Math.round(total / todo * 100) + '%') : null));
+    el('div', { className: 'dados' }, dado('Número de compras', String(n)), dado('Cada compra, em média', reais(n ? total / n : 0)), per > 1 ? dado('Média por mês', reais(total / per)) : null, total !== todo && todo > 0 ? dado('Do total gasto', Math.round(total / todo * 100) + '%') : null));
   const P = Map.groupBy(B.filter(passa), t => t.data.slice(0, 7)), deM = j.de.slice(0, 7);
   $('#titMeses').textContent = (oque || 'Gastos') + ', mês a mês';
   grafico($('#grafGastos'), doze(m => ({ g: Math.max(0, somar(P.get(m) || [], 'despesa')) })), [{ k: 'g', nome: 'Gastou' }], 'barra', m => m >= deM && m <= mes, m => { mes = m; per = 1; mostra = 40; desenhar(); });
   const barras = (l, cor, clique) => l.length ? l.map(x => { const i = el('i'); i.style.width = x.v / l[0].v * 100 + '%'; if (cor) i.style.background = cor(x);
     return el('button', { className: 'cat', onclick: () => clique(x.nome) }, el('span', {}, el('span', {}, x.nome), el('span', {}, el('b', {}, reais(x.v)), ` ${x.n}x`)), el('div', { className: 'barra' }, i)); }) : [el('p', { className: 'vazio' }, 'Nenhum gasto com esses filtros.')];
-  const porTipo = grupo || tipos.size;
+  const porTipo = 1;
   $('#cats').replaceChildren(...barras(juntar(X, porTipo ? tipoDe : grupoDe), porTipo ? grupo && (() => corDe(grupo)) : x => corDe(x.nome), x => { if (porTipo) tipos = new Set(tipos.size === 1 && tipos.has(x) ? [] : [x]); else grupo = x; refaz(); }));
   $('#lugares').replaceChildren(...barras(juntar(X, lugarDe).slice(0, 8), grupo && (() => corDe(grupo)), x => { $('#busca').value = q === x ? '' : x; refaz(); }));
   lista(j);
@@ -249,20 +300,6 @@ function lista(j) {
   }
   if (L.length > mostra) nos.push(el('button', { className: 'mais', onclick: () => { mostra += 100; lista(j); } }, `Ver mais ${L.length - mostra}`));
   $('#lista').replaceChildren(...(nos.length ? nos : [el('p', { className: 'vazio' }, 'Nada aqui com esses filtros.')]));
-}
-function limite(gastou) {
-  const c = el('div', { className: 'meta' }, el('p', { className: 'rot' }, 'Limite de gasto do mês'));
-  if (editandoLimite) {
-    const i = el('input', { type: 'number', min: 0, step: 50, value: E.limite || '', placeholder: 'Ex.: 3000' }); i.setAttribute('aria-label', 'Limite em reais');
-    c.append(el('form', { className: 'lim', onsubmit: async e => { e.preventDefault(); editandoLimite = false; mostrar(await api('limite', { limite: i.value })); } }, i, el('button', { className: 'pri' }, 'Salvar')));
-    setTimeout(() => i.focus()); return c;
-  }
-  const editar = t => el('button', { className: 'link', onclick: () => { editandoLimite = true; desenhar(); } }, t);
-  if (!E.limite) { c.append(el('p', { className: 'sub' }, 'Sem limite definido. '), editar('Definir limite')); return c; }
-  const f = gastou / E.limite, i = el('i'); i.style.width = Math.max(0, Math.min(f, 1)) * 100 + '%';
-  c.append(el('p', { className: 'num' }, reais(E.limite)), el('div', { className: 'barra' }, i),
-    el('p', { className: 'sub' }, f > 1 ? `Passou ${reais(gastou - E.limite)}. ` : `${Math.round(f * 100)}% usado, restam ${reais(E.limite - gastou)}. `, editar('Mudar')));
-  return c;
 }
 const mesCurto = m => dataBR(m + '-01', { month: 'short', year: '2-digit' }).replace('.', '').replace(' de ', '/');
 const tabela = (cab, linhas) => { const lin = (t, c) => el('tr', {}, ...c.map(x => el(t, {}, x))); return el('div', { className: 'rola' }, el('table', {}, lin('th', cab), ...linhas.map(l => lin('td', l)))); };
