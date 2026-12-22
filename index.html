@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ulyjgnlgqqzmaazikcxv.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#a8126a">
+<meta name="apple-mobile-web-app-title" content="Meu Dinheiro"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png">
+<title>Meu Dinheiro</title><link rel="icon" href="icone-192.png"><link rel="stylesheet" href="estilo.css"></head>
+<body>
+<header class="topo" id="topo" hidden>
+  <h1>Meu Dinheiro</h1>
+  <p id="sinc" role="status"></p>
+  <div class="acoes"><button id="atualizar">Atualizar</button><button id="abrirAv">Avisos</button><button id="abrirCon">Conexões</button><button id="sair">Sair</button></div>
+</header>
+<main>
+  <section class="porta cx" id="entrada" hidden><h1>Meu Dinheiro</h1><form id="fEntrar">
+    <p id="txtEntrar" class="sub">Entre com seu e-mail e sua senha.</p>
+    <label>E-mail<input id="email" type="email" autocomplete="username" autocapitalize="none" required></label>
+    <label>Senha<input id="senha" type="password" autocomplete="current-password" required></label>
+    <p id="erroEntrar" class="erro" role="alert"></p><button class="pri" id="btEntrar">Entrar</button></form></section>
+  <div id="avisos"></div>
+  <section class="porta cx" id="vazio" hidden><h2>Falta conectar os bancos</h2><p>Quando você conectar, os gastos chegam sozinhos.</p><button class="pri" id="conVazio">Conectar meus bancos</button></section>
+  <section id="painel" hidden>
+    <div class="chips pessoas" id="pessoas" role="group" aria-label="De quem" hidden></div>
+    <nav class="mes" aria-label="Mês"><button id="ant" aria-label="Mês anterior">‹</button><h2 id="mes"></h2><button id="prox" aria-label="Próximo mês">›</button></nav>
+    <div class="resumo" id="resumo"></div>
+    <div class="contas" id="contas"></div>
+    <section class="cx" id="agenda" hidden><div class="cab"><h3>Contas e recebimentos</h3><nav class="mes mini" aria-label="Mês das contas"><button id="agAnt" aria-label="Mês anterior">‹</button><span id="agMes"></span><button id="agProx" aria-label="Próximo mês">›</button></nav></div>
+      <div class="duas"><div id="agContas"></div><div id="agRendas"></div></div><p class="saldo" id="agSaldo"></p></section>
+    <section class="cx" id="cxAss" hidden><div class="cab"><h3>Assinaturas</h3><p id="totAss"></p></div><div id="ass"></div><p class="sub">Já vêm dentro da fatura do cartão, por isso não somam de novo nas contas do mês.</p></section>
+    <section class="cx"><div class="cab"><h3>Gastos por cartão</h3></div><div class="chips" id="fontes" role="group" aria-label="Escolha o cartão ou a conta"></div>
+      <div class="duas"><div><h4>Em que você gastou</h4><div id="cats"></div></div><div><h4>Onde você mais gastou</h4><div id="lugares"></div></div></div></section>
+    <div class="graficos">
+      <section class="cx"><div class="cab"><h3>Entrou e gastou</h3><p class="leg"><i class="q in"></i>Entrou <i class="q out"></i>Gastou</p></div>
+        <div id="grafMeses"></div><details><summary>Ver em tabela</summary><div id="tabMeses"></div></details></section>
+      <section class="cx" id="cxProx" hidden><div class="cab"><h3>Próximos meses</h3></div><div id="comp"></div></section>
+    </div>
+    <section class="cx" id="aPagar" hidden><div class="cab"><h3>Parcelas que faltam</h3></div><div id="parc"></div></section>
+    <section class="cx"><div class="cab"><h3>Lançamentos</h3>
+      <div class="filtros"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar lançamento">
+        <select id="fBanco" aria-label="Cartão ou conta"></select><select id="fCat" aria-label="Categoria"></select></div></div>
+      <div id="lista"></div></section>
+  </section>
+</main>
+<dialog id="con"><form id="fCon" method="dialog">
+  <h2>Conectar meus bancos</h2>
+  <p>Você faz isto uma vez. Depois os gastos chegam sozinhos, todo dia.</p>
+  <ol>
+    <li>Entre em <a href="https://meu.pluggy.ai" target="_blank" rel="noreferrer">meu.pluggy.ai</a> e conecte os seus bancos. A autorização acontece no app de cada banco.</li>
+    <li>Lá mesmo, abra <b>Acesso via API</b>, selecione os bancos e crie o acesso.</li>
+    <li>Copie os códigos para cá. O Client Secret aparece uma vez só.</li>
+  </ol>
+  <label>Client ID<input id="cid" autocomplete="off" spellcheck="false" required></label>
+  <label>Client Secret<input id="sec" type="password" autocomplete="off"></label>
+  <fieldset><legend>itemId de cada banco</legend><div id="bancos"></div><button type="button" id="mais">Adicionar outro banco</button></fieldset>
+  <p id="erroCon" class="erro" role="alert"></p>
+  <div class="fim"><button type="button" id="fechar">Cancelar</button><button class="pri" id="salvar">Conectar</button></div>
+</form></dialog>
+<dialog id="av"><h2>Avisos de gasto</h2>
+  <h3>1. Notificações neste celular</h3><p id="avTxt"></p>
+  <div class="fim esq"><button class="pri" id="ativar">Ativar notificações</button><button id="testar">Enviar um teste</button></div>
+  <h3>2. Aviso na hora, com Apple Pay</h3>
+  <p>Faça uma vez em cada iPhone. Os nomes podem mudar um pouco conforme a versão do iOS.</p>
+  <button id="gerar">Criar minha chave</button>
+  <div id="passos" hidden><div class="cop"><span>Endereço</span><code id="cEnd"></code><button data-c="cEnd">Copiar</button></div><div class="cop"><span>Chave</span><code id="cCha"></code><button data-c="cCha">Copiar</button></div>
+  <p class="sub">A chave é só sua e aparece uma vez. Criar outra desliga a anterior.</p></div>
+  <ol><li>Abra o app <b>Atalhos</b>, toque em <b>Automação</b> e em <b>+</b>.</li><li>Escolha <b>Carteira</b> (em alguns iPhones, <b>Transação</b>) e marque os seus cartões.</li>
+  <li>Marque <b>Executar Imediatamente</b> e toque em <b>Seguinte</b>. Escolha <b>Nova Automação em Branco</b>.</li><li>Adicione a ação <b>Obter Conteúdo de URL</b> e cole o endereço.</li>
+  <li>Abra os detalhes da ação. Em <b>Método</b>, escolha <b>POST</b>. Em <b>Corpo</b>, escolha <b>JSON</b>.</li>
+  <li>Adicione quatro campos de texto, com estes nomes em minúsculas:<ul><li><b>chave</b>: cole a chave</li><li><b>valor</b>: escolha Entrada do Atalho e depois Valor</li><li><b>lugar</b>: Entrada do Atalho, Comerciante</li><li><b>cartao</b>: Entrada do Atalho, Cartão ou Passe</li></ul></li></ol>
+  <p id="erroAv" class="erro" role="alert"></p><div class="fim"><button id="fecharAv">Fechar</button></div></dialog>
+<div id="dica" hidden></div><div id="toast" role="status"></div>
+<script src="config.js"></script><script src="app.js"></script></body></html>
