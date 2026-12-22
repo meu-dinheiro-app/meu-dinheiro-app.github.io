@@ -220,15 +220,19 @@ function dica(alvo, txt) {
   alvo.addEventListener('focus', () => { const r = alvo.getBoundingClientRect(); poe(r.left, r.top + 50); });
 }
 function clicavel(a, txt, ir) { a.setAttribute('tabindex', 0); a.setAttribute('role', 'button'); a.setAttribute('aria-label', txt); dica(a, txt); const f = () => { $('#dica').hidden = true; ir(); }; a.addEventListener('click', f); a.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); return a; }
-function rosca(G, total) {
-  const s = sv('svg', { viewBox: '0 0 220 220', role: 'group', 'aria-label': 'Gastos do mês por grupo' }), R = 92, C = 2 * Math.PI * R; let ang = 0;
-  s.append(sv('circle', { cx: 110, cy: 110, r: R, class: 'aro' }));
-  for (const [nome, cor] of GRUPOS) {
-    const x = G.find(g => g.nome === nome); if (!x) continue; const f = x.v / total, comp = Math.max(1.5, f * C - (G.length > 1 ? 3 : 0));
-    s.append(clicavel(sv('circle', { cx: 110, cy: 110, r: R, class: 'fatia', stroke: cor, 'stroke-dasharray': `${comp} ${C}`, transform: `rotate(${ang * 360 - 90} 110 110)` }), `${nome}\n${reais(x.v)} (${Math.round(f * 100)}%)`, () => { grupo = nome; gastos(); })); ang += f;
+// Pizza: a maior fatia começa no alto. A porcentagem só entra na fatia onde cabe; a lista ao lado traz todas.
+const escuro = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r * .299 + g * .587 + b * .114 < 120; };
+function pizza(G, total) {
+  G = G.filter(x => x.v > 0); const soma = G.reduce((s, x) => s + x.v, 0) || 1;
+  const s = sv('svg', { viewBox: '0 0 240 240', role: 'group', 'aria-label': 'Gastos por grupo' }), R = 112, xy = (a, r) => [120 + r * Math.sin(a * 2 * Math.PI), 120 - r * Math.cos(a * 2 * Math.PI)].map(n => n.toFixed(2)).join(' '); let ang = 0;
+  for (const x of G) {
+    const f = x.v / soma, cor = corDe(x.nome), fim = ang + f, ir = () => { grupo = x.nome; gastos(); };
+    const forma = G.length === 1 ? sv('circle', { cx: 120, cy: 120, r: R, class: 'fatia', fill: cor }) : sv('path', { class: 'fatia', fill: cor, d: `M120 120L${xy(ang, R)}A${R} ${R} 0 ${f > .5 ? 1 : 0} 1 ${xy(fim, R)}Z` });
+    s.append(clicavel(forma, `${x.nome}\n${reais(x.v)} (${Math.round(f * 100)}%)`, ir));
+    if (f >= .06) { const [tx, ty] = xy(ang + f / 2, G.length === 1 ? 0 : R * .68).split(' '); s.append(sv('text', { x: tx, y: Number(ty) + 5, 'text-anchor': 'middle', class: 'pct' + (escuro(cor) ? ' cl' : '') }, Math.round(f * 100) + '%')); }
+    ang = fim;
   }
-  s.append(sv('text', { x: 110, y: 104, 'text-anchor': 'middle' }, 'Total gasto'), sv('text', { x: 110, y: 130, 'text-anchor': 'middle', class: 'tot' }, reais(total)));
-  $('#rosca').replaceChildren(s);
+  $('#rosca').replaceChildren(s); $('#totPizza').textContent = reais(total);
 }
 // Gráfico de 12 meses, desenhado na largura real da tela para o texto ficar legível no celular.
 function grafico(onde, D, series, tipo, marcado, ir) {
@@ -266,11 +270,11 @@ function gastos() {
 
   const X = noPer.filter(passa), total = X.reduce((s, t) => s + t.valor, 0), n = X.filter(t => t.valor > 0).length, oque = tipos.size ? eLista([...tipos]) : grupo || E.potes.find(p => p.id === pote)?.nome || '';
   const solto = !oque && !$('#busca').value.trim(), GG = solto ? juntar(X, grupoDe) : []; $('#cxRosca').hidden = !solto; $('#cxParte').hidden = solto; $('#titTipos').textContent = grupo || pote ? `O que tem em ${oque}` : 'Some o que quiser';
-  if (solto) { rosca(GG, total); $('#grupos').replaceChildren(...GG.map(x => { const q = el('i', { className: 'q' }); q.style.background = corDe(x.nome); return el('button', { className: 'gru', onclick: () => { grupo = x.nome; refaz(); scrollTo(0, 0); } }, q, el('b', {}, x.nome), el('b', {}, curto0(x.v))); })); }
+  if (solto) { pizza(GG, total); $('#grupos').replaceChildren(...GG.map(x => { const q = el('i', { className: 'q' }); q.style.background = corDe(x.nome); return el('button', { className: 'gru', onclick: () => { grupo = x.nome; refaz(); scrollTo(0, 0); } }, q, el('b', {}, x.nome), el('b', {}, curto0(x.v))); })); }
   const antes = entre(B, j.deA, j.ateA).filter(passa).reduce((s, t) => s + t.valor, 0), todo = entre(E.lancamentos.filter(t => meu(t) && t.tipo === 'despesa'), j.de, j.ate).reduce((s, t) => s + t.valor, 0);
   const b = $('#fBanco').value, q = $('#busca').value.trim(), dado = (r, v) => el('div', {}, el('span', {}, r), el('b', {}, v));
   $('#resultado').replaceChildren(el('p', { className: 'rot' }, `${quemGasta()}${oque ? ' com ' + oque : ''} ${nomePer()}${b ? ', ' + b : ''}${q ? `, buscando “${q}”` : ''}`), el('p', { className: 'num' }, reais(total)),
-    temAntes(j) && (total || antes) ? el('p', { className: 'sub' }, compara(total, antes, per) + '.') : null,
+    temAntes(j) && (total || antes) ? el('p', { className: 'sub' }, compara(total, antes, per) + '.') : '',
     el('div', { className: 'dados' }, dado('Número de compras', String(n)), dado('Cada compra, em média', reais(n ? total / n : 0)), per > 1 ? dado('Média por mês', reais(total / per)) : null, total !== todo && todo > 0 ? dado('Do total gasto', Math.round(total / todo * 100) + '%') : null));
   const P = Map.groupBy(B.filter(passa), t => t.data.slice(0, 7)), deM = j.de.slice(0, 7);
   $('#titMeses').textContent = (oque || 'Gastos') + ', mês a mês';
@@ -310,26 +314,47 @@ function agenda() {
   const { mes: m, itens } = P[agI]; $('#agMes').textContent = nomeMes(m); $('#agAnt').disabled = !agI; $('#agProx').disabled = agI === P.length - 1;
   const soma = (l, f) => l.reduce((s, i) => s + f(i), 0);
   const lado = (tipo, titulo, txt) => {
-    const l = itens.filter(i => i.tipo === tipo), resta = soma(l, i => i.estado === 'ok' ? 0 : Math.max(0, i.valor - i.feito));
-    return [grupoTit(titulo, resta ? 'faltam ' + reais(resta) : 'tudo certo'), ...l.map(i => el('div', { className: 'item ' + i.estado },
-      el('span', { className: 'dt' }, dataBR(i.data, { day: '2-digit', month: '2-digit' })), el('div', {}, el('p', {}, i.nome), el('p', { className: 'sub' }, txt[i.estado](i))),
+    const l = itens.filter(i => i.tipo === tipo), n = l.filter(i => i.estado === 'ok').length, quando = nomeMes(m).split(' ')[0].toLowerCase();
+    const frase = tipo === 'conta' ? (n === l.length ? `Tudo pago em ${quando}` : n ? `${n} de ${l.length} já pagas` : `${l.length} contas para pagar`) : n === l.length ? `Tudo recebido em ${quando}` : n ? `${n} de ${l.length} já entraram` : `${l.length} para receber`;
+    return [el('h4', {}, titulo), el('p', { className: 'placar' + (l.length && n === l.length ? ' feito' : '') }, frase), ...l.map(i => el('div', { className: 'item ' + i.estado }, bolinha(i.estado === 'ok'),
+      el('div', {}, el('p', {}, i.nome), el('p', { className: 'sub' }, txt[i.estado](i))),
       el('span', { className: 'v' }, (i.estimado && i.estado !== 'ok' ? 'cerca de ' : '') + reais(i.estado === 'ok' ? i.feito : i.valor))))];
   };
-  $('#agContas').replaceChildren(...lado('conta', 'Você paga', { ok: i => i.cartao ? 'Total já pago no mês. Confira no app se a fatura fechou' : '✓ Pago', parte: i => `Pago ${reais(i.feito)} até agora`, falta: () => '! Passou do dia e não achei o pagamento', espera: () => 'A pagar' }));
-  $('#agRendas').replaceChildren(...lado('renda', 'Você recebe', { ok: () => '✓ Recebido', parte: i => `Chegou ${reais(i.feito)} até agora`, falta: () => '! Passou do dia e ainda não chegou', espera: () => 'A receber' }));
+  const dia = i => 'dia ' + Number(i.data.slice(8)), menosQue = i => !i.estimado && i.valor - i.feito > 50 ? `, o previsto era ${reais(i.valor)}` : '';
+  $('#agContas').replaceChildren(...lado('conta', 'Você paga', { ok: i => 'Pago' + menosQue(i), parte: i => `Pago ${reais(i.feito)} até agora`, falta: i => `Era ${dia(i)} e não achei o pagamento`, espera: i => 'Vence ' + dia(i) }));
+  $('#agRendas').replaceChildren(...lado('renda', 'Você recebe', { ok: () => 'Recebido', parte: i => `Chegou ${reais(i.feito)} até agora`, falta: i => `Era ${dia(i)} e ainda não chegou`, espera: i => 'Chega ' + dia(i) }));
   const conta = x => { const c = soma(x.filter(i => i.tipo === 'conta'), i => i.valor), r = soma(x.filter(i => i.tipo === 'renda' && !i.incerto), i => i.valor), t = soma(x.filter(i => i.incerto), i => i.valor); return { c, r, t }; };
-  const { c, r, t } = conta(itens), so = v => (v < 0 ? 'faltam ' : 'sobram ') + reais(Math.abs(v));
-  $('#agSaldo').textContent = `Pelo previsto do mês, ${so(r + t - c)}${t ? `. Sem contar o que é incerto (${itens.filter(i => i.incerto).map(i => i.nome).join(', ')}), ${so(r - c)}` : ''}.`;
-  $('#comp').replaceChildren(tabela(['Mês', 'Clientes', 'Felipe', 'Contas', 'Resultado'], P.slice(1).map(p => { const k = conta(p.itens); return [mesCurto(p.mes), curto0(k.r), curto0(k.t), curto0(k.c), (k.r + k.t < k.c ? '− ' : '') + curto0(Math.abs(k.r + k.t - k.c))]; })),
-    el('p', { className: 'sub' }, 'Só o que já está combinado. Gastos por Pix do dia a dia não entram, e contrato que acaba sai da conta.'));
+  const { c, r, t } = conta(itens), v = r + t - c;
+  $('#agSaldo').hidden = !agI; $('#agSaldo').textContent = `Neste mês ${v < 0 ? 'faltam' : 'sobram'} ${curto0(Math.abs(v))}${t ? `, contando ${curto0(t)} do Felipe, que pode variar` : ''}.`;
+  proximos(P, conta);
 }
+const nomeSo = m => nomeMes(m).split(' ')[0].toLowerCase(), junta = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0];
+// Um mês por linha, com um número só (o que sobra) e o que muda em relação ao mês anterior.
+function proximos(P, conta) {
+  const L = P.slice(1).map((p, i) => {
+    const k = conta(p.itens), rendas = x => new Set(x.itens.filter(r => r.tipo === 'renda').map(r => r.nome.split(',')[0])), a = rendas(P[i]), b = rendas(p), v = k.r + k.t - k.c;
+    return { mes: p.mes, i: i + 1, v, incerto: k.t, tom: v < 0 ? 'ruim' : v < 500 ? 'olho' : 'bom', acabou: E.parcelas.filter(x => somaMes(x.fim, 1) === p.mes).map(x => x.nome), saiu: [...a].filter(n => !b.has(n)), entrou: [...b].filter(n => !a.has(n)) };
+  }), max = Math.max(...L.map(l => Math.abs(l.v)), 1), q = L.find(l => l.tom !== 'bom');
+  $('#fraseProx').textContent = !q ? 'Pelo que já está combinado, sobra dinheiro em todos os meses.' : q.i === 1 ? `${nomeMes(q.mes).split(' ')[0]} já fica apertado.` : `Até ${nomeSo(somaMes(q.mes, -1))} sobra dinheiro. Em ${nomeSo(q.mes)} começa a apertar.`;
+  const linha = l => {
+    const barra = el('i'); barra.style.width = Math.max(2, Math.abs(l.v) / max * 100) + '%';
+    const muda = [l.acabou.length && 'Você não paga mais: ' + junta(l.acabou), l.entrou.length && 'Entra a mais: ' + junta(l.entrou), l.saiu.length && 'Não entra mais: ' + junta(l.saiu)].filter(Boolean);
+    return el('button', { className: 'pm ' + l.tom, onclick: () => { agI = l.i; agenda(); $('#agenda').scrollIntoView({ behavior: 'smooth' }); } },
+      el('span', { className: 'pmT' }, el('b', {}, nomeMes(l.mes).replace(' de ', ' ')), el('strong', {}, (l.v < 0 ? 'Faltam ' : 'Sobram ') + curto0(Math.abs(l.v)))), el('span', { className: 'barra' }, barra), ...muda.map(t => el('small', {}, t)));
+  };
+  const t = L.find(l => l.incerto)?.incerto;
+  $('#comp').replaceChildren(...L.slice(0, 6).map(linha), ...(L.length > 6 ? [el('details', {}, el('summary', {}, 'Ver os outros meses'), ...L.slice(6).map(linha))] : []),
+    el('p', { className: 'sub' }, `Sobra é o que entra menos as contas do mês${t ? `. Já conta ${curto0(t)} do Felipe, que pode variar` : ''}. Toque em um mês para ver as contas dele.`));
+}
+const bolinha = ok => { const b = el('span', { className: 'bola' + (ok ? ' ok' : '') }, ok ? '✓' : ''); b.setAttribute('aria-hidden', 'true'); return b; };
 function parcelas() {
-  const P = E.parcelas.filter(p => p.resta > 0); $('#aPagar').hidden = !P.length;
-  $('#parc').replaceChildren(...[...Map.groupBy(P, p => p.grupo)].map(([g, ps]) => el('div', {}, grupoTit(g, 'faltam ' + reais(ps.reduce((s, p) => s + p.resta, 0))), ...ps.map(p => {
-    const i = el('i'); i.style.width = p.pagas / p.vezes * 100 + '%';
-    return el('div', { className: 'parc' }, el('div', {}, el('span', {}, p.nome), el('span', {}, reais(p.resta))), el('div', { className: 'barra' }, i),
-      el('p', { className: 'sub' }, `${p.pagas} de ${p.vezes} pagas, ${reais(p.valor)} por mês, acaba em ${mesCurto(p.fim)}`));
-  }))));
+  const P = E.parcelas.filter(p => p.resta > 0), fora = E.parcelas.filter(p => !p.resta && p.fim >= somaMes(E.hoje.slice(0, 7), -1)); $('#aPagar').hidden = !P.length && !fora.length;
+  $('#parc').replaceChildren(...P.toSorted((a, b) => (a.fim < b.fim ? -1 : a.fim > b.fim ? 1 : 0)).map(p => {
+    const M = Array.from({ length: p.vezes }, (_, i) => somaMes(p.fim, i + 1 - p.vezes)), falta = p.abertos.length;
+    return el('div', { className: 'parc' }, el('div', {}, el('h4', {}, p.nome), el('b', {}, reais(p.valor) + ' por mês')), el('p', { className: 'sub' }, p.grupo),
+      el('p', { className: 'ate' }, `${falta === 1 ? 'Só falta uma: a última é em' : 'A última é em'} ${nomeMes(p.fim).toLowerCase()}. `, el('span', {}, `Em ${nomeSo(somaMes(p.fim, 1))} você já não paga mais.`)),
+      ...[...Map.groupBy(M, m => m.slice(0, 4))].map(([ano, ms]) => el('div', { className: 'ano' }, el('p', { className: 'rot' }, ano), el('ul', {}, ...ms.map(m => { const ok = !p.abertos.includes(m); return el('li', { className: ok ? 'ok' : '', ariaLabel: `${nomeSo(m)}: ${ok ? 'pago' : 'falta pagar'}` }, bolinha(ok), nomeSo(m)); })))));
+  }), ...(fora.length ? [el('p', { className: 'acabou' }, bolinha(true), `Já acabou: ${junta(fora.map(p => `${p.nome}, em ${nomeSo(p.fim)}`))}`)] : []));
 }
 function assinaturas() {
   const A = E.assinaturas; $('#cxAss').hidden = !A.length;

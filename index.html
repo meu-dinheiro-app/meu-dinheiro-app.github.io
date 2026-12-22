@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ulyjgnlgqqzmaazikcxv.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#eaf0fd">
 <meta name="apple-mobile-web-app-title" content="Meu Dinheiro"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png">
-<title>Meu Dinheiro</title><link rel="icon" href="icone-192.png"><link rel="stylesheet" href="estilo.css?v=3"></head>
+<title>Meu Dinheiro</title><link rel="icon" href="icone-192.png"><link rel="stylesheet" href="estilo.css?v=4"></head>
 <body>
 <header class="topo" id="topo" hidden>
   <h1>Meu Dinheiro</h1>
@@ -31,11 +31,11 @@
     </div>
 
     <div id="p-gastos" hidden>
+      <section class="cx" id="cxRosca"><div class="cab"><h3>Total gasto: <span id="totPizza"></span></h3><p class="sub">Toque em uma fatia para abrir</p></div><div class="onde"><div id="rosca"></div><div id="grupos"></div></div></section>
       <section class="cx filtro"><div class="cab"><h3 id="titTipos"></h3><button class="link" id="limpar">Voltar para tudo</button></div>
         <div class="chips fino" id="fTipos" role="group" aria-label="Tipo de gasto"></div>
         <details><summary>Mudar período, cartão ou lugar</summary><div class="linhaF"><div class="chips fino" id="periodos" role="group" aria-label="Período"></div>
           <select id="fBanco" aria-label="Cartão ou conta"></select><input id="busca" type="search" placeholder="Buscar um lugar" aria-label="Buscar um lugar"></div></details></section>
-      <section class="cx" id="cxRosca"><div class="cab"><h3>Toque em um grupo para abrir</h3></div><div class="onde"><div id="rosca"></div><div id="grupos"></div></div></section>
       <div class="graficos"><section class="cx" id="resultado" aria-live="polite"></section>
         <section class="cx"><div class="cab"><h3 id="titMeses"></h3></div><div id="grafGastos"></div></section></div>
       <section class="cx" id="cxParte"><div class="duas"><div><h3>Dividido assim</h3><div id="cats"></div></div><div><h3>Onde foi mais</h3><div id="lugares"></div></div></div></section>
@@ -44,11 +44,11 @@
     </div>
 
     <div id="p-contas" hidden>
-      <section class="cx" id="agenda" hidden><div class="cab"><h3>Contas e recebimentos</h3><nav class="mes mini" aria-label="Mês das contas"><button id="agAnt" aria-label="Mês anterior">‹</button><span id="agMes"></span><button id="agProx" aria-label="Próximo mês">›</button></nav></div>
+      <section class="cx" id="agenda" hidden><div class="cab"><h3>Contas do mês</h3><nav class="mes mini" aria-label="Mês das contas"><button id="agAnt" aria-label="Mês anterior">‹</button><span id="agMes"></span><button id="agProx" aria-label="Próximo mês">›</button></nav></div>
         <div class="duas"><div id="agContas"></div><div id="agRendas"></div></div><p class="saldo" id="agSaldo"></p></section>
+      <section class="cx" id="aPagar" hidden><div class="cab"><h3>Parcelas</h3></div><div id="parc"></div></section>
+      <section class="cx" id="cxProx" hidden><div class="cab"><h3>Próximos meses</h3></div><p id="fraseProx"></p><div id="comp"></div></section>
       <section class="cx" id="cxAss" hidden><div class="cab"><h3>Assinaturas</h3><p id="totAss"></p></div><div id="ass"></div><p class="sub">Já vêm dentro da fatura do cartão, por isso não somam de novo nas contas do mês.</p></section>
-      <section class="cx" id="aPagar" hidden><div class="cab"><h3>Parcelas que faltam</h3></div><div id="parc"></div></section>
-      <section class="cx" id="cxProx" hidden><div class="cab"><h3>Próximos meses</h3></div><div id="comp"></div></section>
       <section class="cx"><div class="cab"><h3>Entrou e gastou, mês a mês</h3><p class="leg"><i class="q in"></i>Entrou <i class="q out"></i>Gastou</p></div>
         <div id="grafMeses"></div><details><summary>Ver em tabela</summary><div id="tabMeses"></div></details></section>
       <section class="cx"><div class="cab"><h3>Contas e cartões</h3></div><div class="contas" id="contas"></div></section>
@@ -84,4 +84,4 @@
   <p id="erroAv" class="erro" role="alert"></p><div class="fim"><button id="fecharAv">Fechar</button></div></dialog>
 <dialog id="pt"></dialog>
 <div id="dica" hidden></div><div id="toast" role="status"></div>
-<script src="config.js"></script><script src="app.js?v=3"></script></body></html>
+<script src="config.js"></script><script src="app.js?v=4"></script></body></html>
