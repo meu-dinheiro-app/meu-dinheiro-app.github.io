@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ulyjgnlgqqzmaazikcxv.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#a8126a">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4f7f6">
 <meta name="apple-mobile-web-app-title" content="Meu Dinheiro"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png">
-<title>Meu Dinheiro</title><link rel="icon" href="icone-192.png"><link rel="stylesheet" href="estilo.css"></head>
+<title>Meu Dinheiro</title><link rel="icon" href="icone-192.png"><link rel="stylesheet" href="estilo.css?v=2"></head>
 <body>
 <header class="topo" id="topo" hidden>
   <h1>Meu Dinheiro</h1>
@@ -19,25 +19,39 @@
   <div id="avisos"></div>
   <section class="porta cx" id="vazio" hidden><h2>Falta conectar os bancos</h2><p>Quando você conectar, os gastos chegam sozinhos.</p><button class="pri" id="conVazio">Conectar meus bancos</button></section>
   <section id="painel" hidden>
-    <div class="chips pessoas" id="pessoas" role="group" aria-label="De quem" hidden></div>
-    <nav class="mes" aria-label="Mês"><button id="ant" aria-label="Mês anterior">‹</button><h2 id="mes"></h2><button id="prox" aria-label="Próximo mês">›</button></nav>
-    <div class="resumo" id="resumo"></div>
-    <div class="contas" id="contas"></div>
-    <section class="cx" id="agenda" hidden><div class="cab"><h3>Contas e recebimentos</h3><nav class="mes mini" aria-label="Mês das contas"><button id="agAnt" aria-label="Mês anterior">‹</button><span id="agMes"></span><button id="agProx" aria-label="Próximo mês">›</button></nav></div>
-      <div class="duas"><div id="agContas"></div><div id="agRendas"></div></div><p class="saldo" id="agSaldo"></p></section>
-    <section class="cx" id="cxAss" hidden><div class="cab"><h3>Assinaturas</h3><p id="totAss"></p></div><div id="ass"></div><p class="sub">Já vêm dentro da fatura do cartão, por isso não somam de novo nas contas do mês.</p></section>
-    <section class="cx"><div class="cab"><h3>Gastos por cartão</h3></div><div class="chips" id="fontes" role="group" aria-label="Escolha o cartão ou a conta"></div>
-      <div class="duas"><div><h4>Em que você gastou</h4><div id="cats"></div></div><div><h4>Onde você mais gastou</h4><div id="lugares"></div></div></div></section>
-    <div class="graficos">
-      <section class="cx"><div class="cab"><h3>Entrou e gastou</h3><p class="leg"><i class="q in"></i>Entrou <i class="q out"></i>Gastou</p></div>
+    <nav class="abas" aria-label="Partes do aplicativo"><button data-aba="resumo">Resumo</button><button data-aba="gastos">Gastos</button><button data-aba="contas">Contas</button></nav>
+    <div class="barraTopo"><nav class="mes" id="tempo" aria-label="Mês"><button id="ant" aria-label="Mês anterior">‹</button><h2 id="mes"></h2><button id="prox" aria-label="Próximo mês">›</button></nav>
+      <div class="chips" id="pessoas" role="group" aria-label="De quem" hidden></div></div>
+
+    <div id="p-resumo">
+      <div class="resumo" id="resumo"></div>
+      <section class="cx"><div class="cab"><h3>Para onde foi o dinheiro</h3><p class="sub">Toque em um grupo para ver os detalhes</p></div><div class="onde"><div id="rosca"></div><div id="grupos"></div></div></section>
+      <section class="cx" id="cxDes" hidden><div class="cab"><h3>Vale prestar atenção</h3></div><div id="destaques"></div></section>
+      <section class="cx"><div class="cab"><h3>Entrou e gastou, mês a mês</h3><p class="leg"><i class="q in"></i>Entrou <i class="q out"></i>Gastou</p></div>
         <div id="grafMeses"></div><details><summary>Ver em tabela</summary><div id="tabMeses"></div></details></section>
+      <section class="cx"><div class="cab"><h3>Contas e cartões</h3></div><div class="contas" id="contas"></div></section>
+    </div>
+
+    <div id="p-gastos" hidden>
+      <section class="cx filtro"><div class="cab"><h3>O que você quer ver?</h3><button class="link" id="limpar">Limpar filtros</button></div>
+        <div class="chips" id="fGrupos" role="group" aria-label="Grupo de gasto"></div>
+        <p class="rot">Escolha um ou mais para somar</p><div class="chips fino" id="fTipos" role="group" aria-label="Tipo de gasto"></div>
+        <div class="linhaF"><div class="chips fino" id="periodos" role="group" aria-label="Período"></div>
+          <select id="fBanco" aria-label="Cartão ou conta"></select><input id="busca" type="search" placeholder="Buscar um lugar" aria-label="Buscar um lugar"></div></section>
+      <div class="graficos"><section class="cx" id="resultado" aria-live="polite"></section>
+        <section class="cx"><div class="cab"><h3 id="titMeses"></h3></div><div id="grafGastos"></div></section></div>
+      <section class="cx"><div class="duas"><div><h3>Dividido assim</h3><div id="cats"></div></div><div><h3>Onde foi mais</h3><div id="lugares"></div></div></div></section>
+      <section class="cx"><div class="cab"><h3>Cada compra</h3><select id="fVer" aria-label="O que mostrar"><option value="despesa">Gastos</option><option value="receita">O que entrou</option><option value="fora">O que não conta</option></select></div>
+        <div id="lista"></div></section>
+    </div>
+
+    <div id="p-contas" hidden>
+      <section class="cx" id="agenda" hidden><div class="cab"><h3>Contas e recebimentos</h3><nav class="mes mini" aria-label="Mês das contas"><button id="agAnt" aria-label="Mês anterior">‹</button><span id="agMes"></span><button id="agProx" aria-label="Próximo mês">›</button></nav></div>
+        <div class="duas"><div id="agContas"></div><div id="agRendas"></div></div><p class="saldo" id="agSaldo"></p></section>
+      <section class="cx" id="cxAss" hidden><div class="cab"><h3>Assinaturas</h3><p id="totAss"></p></div><div id="ass"></div><p class="sub">Já vêm dentro da fatura do cartão, por isso não somam de novo nas contas do mês.</p></section>
+      <section class="cx" id="aPagar" hidden><div class="cab"><h3>Parcelas que faltam</h3></div><div id="parc"></div></section>
       <section class="cx" id="cxProx" hidden><div class="cab"><h3>Próximos meses</h3></div><div id="comp"></div></section>
     </div>
-    <section class="cx" id="aPagar" hidden><div class="cab"><h3>Parcelas que faltam</h3></div><div id="parc"></div></section>
-    <section class="cx"><div class="cab"><h3>Lançamentos</h3>
-      <div class="filtros"><input id="busca" type="search" placeholder="Buscar" aria-label="Buscar lançamento">
-        <select id="fBanco" aria-label="Cartão ou conta"></select><select id="fCat" aria-label="Categoria"></select></div></div>
-      <div id="lista"></div></section>
   </section>
 </main>
 <dialog id="con"><form id="fCon" method="dialog">
@@ -68,4 +82,4 @@
   <li>Adicione quatro campos de texto, com estes nomes em minúsculas:<ul><li><b>chave</b>: cole a chave</li><li><b>valor</b>: escolha Entrada do Atalho e depois Valor</li><li><b>lugar</b>: Entrada do Atalho, Comerciante</li><li><b>cartao</b>: Entrada do Atalho, Cartão ou Passe</li></ul></li></ol>
   <p id="erroAv" class="erro" role="alert"></p><div class="fim"><button id="fecharAv">Fechar</button></div></dialog>
 <div id="dica" hidden></div><div id="toast" role="status"></div>
-<script src="config.js"></script><script src="app.js"></script></body></html>
+<script src="config.js"></script><script src="app.js?v=2"></script></body></html>
